@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ეკო - ნარჩენების მართვა</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            position: relative;
+            overflow-x: hidden;
+        }
+        
+        body::before {
+            content: '';
+            position: fixed;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: 
+                radial-gradient(circle, rgba(255,255,255,0.1) 1px, transparent 1px),
+                radial-gradient(circle, rgba(255,255,255,0.1) 1px, transparent 1px);
+            background-size: 50px 50px;
+            background-position: 0 0, 25px 25px;
+            animation: float 20s linear infinite;
+            z-index: 0;
+        }
+        
+        @keyframes float {
+            0% { transform: translate(0, 0); }
+            100% { transform: translate(50px, 50px); }
+        }
+        
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 30px;
+            padding: 50px;
+            max-width: 1200px;
+            margin: 0 auto;
+            box-shadow: 0 30px 80px rgba(0,0,0,0.3);
+            position: relative;
+            z-index: 1;
+            animation: slideIn 0.5s ease-out;
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        h1 {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-align: center;
+            margin-bottom: 15px;
+            font-size: 3em;
+            font-weight: 800;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #718096;
+            margin-bottom: 40px;
+            font-size: 1.2em;
+            font-weight: 300;
+        }
+        
+        .button-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 25px;
+            margin: 40px 0;
+        }
+        
+        .waste-button {
+            background: linear-gradient(145deg, #ff6b6b, #ee5a6f);
+            color: white;
+            padding: 30px 20px;
+            border-radius: 20px;
+            font-size: 1.2em;
+            font-weight: bold;
+            text-align: center;
+            box-shadow: 0 8px 25px rgba(238, 90, 111, 0.4);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            cursor: pointer;
+            border: none;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .waste-button::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+        
+        .waste-button:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+        
+        .waste-button:hover {
+            transform: translateY(-8px) scale(1.03);
+            box-shadow: 0 15px 40px rgba(238, 90, 111, 0.6);
+        }
+        
+        .waste-button:active {
+            transform: translateY(-2px) scale(0.98);
+        }
+        
+        .waste-button span {
+            position: relative;
+            z-index: 1;
+        }
+        
+        .waste-button .icon {
+            font-size: 2.5em;
+            display: block;
+            margin-bottom: 10px;
+        }
+        
+        .waste-button:nth-child(1) { 
+            background: linear-gradient(145deg, #ff6b6b, #ee5a6f);
+            box-shadow: 0 8px 25px rgba(238, 90, 111, 0.4);
+        }
+        .waste-button:nth-child(2) { 
+            background: linear-gradient(145deg, #4ecdc4, #44a08d);
+            box-shadow: 0 8px 25px rgba(68, 160, 141, 0.4);
+        }
+        .waste-button:nth-child(3) { 
+            background: linear-gradient(145deg, #f7b731, #f79c1a);
+            box-shadow: 0 8px 25px rgba(247, 156, 26, 0.4);
+        }
+        .waste-button:nth-child(4) { 
+            background: linear-gradient(145deg, #a29bfe, #6c5ce7);
+            box-shadow: 0 8px 25px rgba(108, 92, 231, 0.4);
+        }
+        .waste-button:nth-child(5) { 
+            background: linear-gradient(145deg, #fd79a8, #e84393);
+            box-shadow: 0 8px 25px rgba(232, 67, 147, 0.4);
+        }
+        
+        #chart-page {
+            display: none;
+        }
+        
+        .back-button {
+            background: linear-gradient(145deg, #48bb78, #38a169);
+            color: white;
+            padding: 12px 35px;
+            border: none;
+            border-radius: 50px;
+            font-size: 1.1em;
+            cursor: pointer;
+            margin-bottom: 30px;
+            box-shadow: 0 6px 20px rgba(56, 161, 105, 0.4);
+            transition: all 0.3s ease;
+            font-weight: 600;
+        }
+        
+        .back-button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(56, 161, 105, 0.6);
+        }
+        
+        .chart-container {
+            background: white;
+            padding: 40px;
+            border-radius: 25px;
+            margin-top: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            animation: fadeIn 0.5s ease-out;
+        }
+        
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: scale(0.95);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+        
+        .chart-container h2 {
+            color: #2d3748;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            text-align: center;
+        }
+        
+        .chart-wrapper {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        
+        .info-box {
+            background: linear-gradient(135deg, #f7fafc 0%, #edf2f7 100%);
+            padding: 25px;
+            border-radius: 15px;
+            margin-top: 30px;
+            border: 2px solid rgba(102, 126, 234, 0.1);
+        }
+        
+        .info-item {
+            margin: 15px 0;
+            font-size: 1.1em;
+        }
+        
+        .info-label {
+            font-weight: bold;
+            color: #667eea;
+            display: block;
+            margin-bottom: 5px;
+        }
+        
+        .info-value {
+            color: #4a5568;
+            line-height: 1.6;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div id="main-page">
+            <h1>🌱 ეკო - ნარჩენების მართვა</h1>
+            <p class="subtitle">აირჩიეთ ნარჩენის ტიპი დიაგრამის სანახავად</p>
+            
+            <div class="button-container">
+                <button class="waste-button" onclick="showChart('plasticine')">
+                    <span class="icon">🎨</span>
+                    <span>პლასტელინი</span>
+                </button>
+                <button class="waste-button" onclick="showChart('paper')">
+                    <span class="icon">📄</span>
+                    <span>მაკულატურა</span>
+                </button>
+                <button class="waste-button" onclick="showChart('plastic')">
+                    <span class="icon">🔷</span>
+                    <span>პლასტმასი</span>
+                </button>
+                <button class="waste-button" onclick="showChart('cellophane')">
+                    <span class="icon">🛍️</span>
+                    <span>ცელოფანი</span>
+                </button>
+                <button class="waste-button" onclick="showChart('metal-wood')">
+                    <span class="icon">🔨</span>
+                    <span>რკინა და ხე</span>
+                </button>
+            </div>
+        </div>
+        
+        <div id="chart-page">
+            <button class="back-button" onclick="showMain()">← უკან მთავარ გვერდზე</button>
+            <div class="chart-container">
+                <h2 id="chart-title"></h2>
+                <div class="chart-wrapper">
+                    <canvas id="wasteChart"></canvas>
+                </div>
+                <div class="info-box">
+                    <div class="info-item">
+                        <span class="info-label">რაოდენობა:</span>
+                        <span class="info-value" id="amount-info"></span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">გადამუშავების წესი:</span>
+                        <span class="info-value" id="method-info"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        const wasteData = {
+            plasticine: {
+                title: '🎨 პლასტელინი',
+                amount: '15-20 კგ',
+                avgAmount: 17.5,
+                color: 'rgba(255, 107, 107, 0.8)',
+                method: 'მიმდინარე პერიოდში საერთო დასუფთავების წესით ხდება ნარჩენის მოგროვება და ადგილობრივი დასუფთავების სამსახურის მიერ გატანა'
+            },
+            paper: {
+                title: '📄 მაკულატურა',
+                amount: '700-1000 კგ',
+                avgAmount: 850,
+                color: 'rgba(78, 205, 196, 0.8)',
+                method: 'მიმდინარე პერიოდში საერთო დასუფთავების წესით ხდება ნარჩენის მოგროვება და ადგილობრივი დასუფთავების სამსახურის მიერ გატანა'
+            },
+            plastic: {
+                title: '🔷 პლასტმასი',
+                amount: '2000 კგ',
+                avgAmount: 2000,
+                color: 'rgba(247, 183, 49, 0.8)',
+                method: 'მიმდინარე პერიოდში საერთო დასუფთავების წესით ხდება ნარჩენის მოგროვება და ადგილობრივი დასუფთავების სამსახურის მიერ გატანა'
+            },
+            cellophane: {
+                title: '🛍️ ცელოფანი',
+                amount: '300 კგ',
+                avgAmount: 300,
+                color: 'rgba(162, 155, 254, 0.8)',
+                method: 'მიმდინარე პერიოდში საერთო დასუფთავების წესით ხდება ნარჩენის მოგროვება და ადგილობრივი დასუფთავების სამსახურის მიერ გატანა'
+            },
+            'metal-wood': {
+                title: '🔨 რკინის და ხის მასალა',
+                amount: '4000-5000 კგ',
+                avgAmount: 4500,
+                color: 'rgba(253, 121, 168, 0.8)',
+                method: 'მიმდინარე პერიოდში საერთო დასუფთავების წესით ხდება ნარჩენის მოგროვება და ადგილობრივი დასუფთავების სამსახურის მიერ გატანა'
+            }
+        };
+        
+        let chartInstance = null;
+        
+        function showMain() {
+            document.getElementById('main-page').style.display = 'block';
+            document.getElementById('chart-page').style.display = 'none';
+        }
+        
+        function showChart(type) {
+            const data = wasteData[type];
+            const allData = Object.values(wasteData);
+            
+            document.getElementById('main-page').style.display = 'none';
+            document.getElementById('chart-page').style.display = 'block';
+            
+            document.getElementById('chart-title').textContent = data.title;
+            document.getElementById('amount-info').textContent = data.amount;
+            document.getElementById('method-info').textContent = data.method;
+            
+            if (chartInstance) {
+                chartInstance.destroy();
+            }
+            
+            const ctx = document.getElementById('wasteChart').getContext('2d');
+            
+            const labels = allData.map(item => item.title);
+            const amounts = allData.map(item => item.avgAmount);
+            const colors = allData.map((item, index) => {
+                if (item.title === data.title) {
+                    return item.color;
+                }
+                return 'rgba(200, 200, 200, 0.3)';
+            });
+            
+            chartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'რაოდენობა (კგ)',
+                        data: amounts,
+                        backgroundColor: colors,
+                        borderColor: colors.map(c => c.replace('0.8', '1')),
+                        borderWidth: 2,
+                        borderRadius: 10
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return context.parsed.y + ' კგ';
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return value + ' კგ';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>
